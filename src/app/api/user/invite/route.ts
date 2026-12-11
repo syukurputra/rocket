@@ -6,10 +6,17 @@ import { NextResponse } from 'next/server'
 import prisma from '@/src/libs/prisma'
 import { withAuth, type AuthContext } from '@/src/libs/auth-middleware'
 import { sendInvitationEmail } from '@/src/libs/email'
+import { tolakKelolaPengguna } from '@/src/libs/kepemilikanUsaha'
 
 // POST /api/user/invite - Invite new user via email
 async function handlePost(request: NextRequest, { user }: AuthContext) {
   try {
+    // Sebelumnya siapa pun yang punya companyId bisa mengundang orang ke
+    // usahanya — termasuk akun berperan terbatas yang diundang orang lain.
+    const tolak = await tolakKelolaPengguna(user)
+
+    if (tolak) return NextResponse.json({ message: tolak }, { status: 403 })
+
     const body = await request.json()
     const { email, roleId } = body
 
